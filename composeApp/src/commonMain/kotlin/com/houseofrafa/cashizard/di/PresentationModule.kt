@@ -12,6 +12,8 @@ import com.houseofrafa.cashizard.presentation.feature.settings.SettingsViewModel
 import com.houseofrafa.cashizard.presentation.feature.settings.connectbank.ConnectBankAccountViewModel
 import com.houseofrafa.cashizard.presentation.feature.settings.editprofile.EditProfileViewModel
 import com.houseofrafa.cashizard.presentation.feature.settings.rules.EditRulesViewModel
+import com.houseofrafa.cashizard.presentation.feature.settings.recurring.RecurringRulesViewModel
+import com.houseofrafa.cashizard.presentation.feature.transactions.uncategorized.UncategorizedViewModel
 import com.houseofrafa.cashizard.presentation.feature.transactions.TransactionsViewModel
 import com.houseofrafa.cashizard.presentation.feature.wallets.addaccount.AddAccountViewModel
 import com.houseofrafa.cashizard.presentation.feature.wallets.addwallet.AddWalletViewModel
@@ -34,7 +36,7 @@ val presentationModule = module {
     factory { SignUpViewModel(get()) }
 
     factory { MainViewModel(get()) }
-    factory { TransactionsViewModel(get(), get()) }
+    factory { TransactionsViewModel(get(), get(), get()) }
     factory { WalletsViewModel(get(), get()) }
     factory { AnalyticsViewModel(get(), get()) }
     factory { FilterCategoriesViewModel(get(), get()) }
@@ -48,6 +50,8 @@ val presentationModule = module {
     factory { EditCategoriesViewModel(get(), get()) }
     factory { ConnectBankAccountViewModel(get(), get(), get(), get()) }
     factory { EditRulesViewModel(get(), get(), get(), get()) }
+    factory { RecurringRulesViewModel(get(), get(), get(), get()) }
+    factory { UncategorizedViewModel(get(), get()) }
 
     // The transaction being edited is only known at navigation time; a new
     // transaction passes null and the sheet starts blank.

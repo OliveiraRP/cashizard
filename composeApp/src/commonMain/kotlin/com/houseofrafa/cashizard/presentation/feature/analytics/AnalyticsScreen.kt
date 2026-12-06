@@ -39,6 +39,7 @@ import com.composables.icons.lucide.ListFilter
 import com.composables.icons.lucide.Lucide
 import com.houseofrafa.cashizard.domain.usecase.SpendingSlice
 import com.houseofrafa.cashizard.presentation.common.ScreenHeader
+import com.houseofrafa.cashizard.presentation.common.SpaceSwitcherUi
 import com.houseofrafa.cashizard.presentation.common.monthYearLabel
 import com.houseofrafa.cashizard.presentation.designsystem.theme.CashizardTheme
 import com.houseofrafa.cashizard.presentation.designsystem.tokens.CategoryColors
@@ -58,7 +59,8 @@ import kotlin.math.roundToInt
 @Composable
 fun AnalyticsScreen(
     viewModel: AnalyticsViewModel,
-    spaceName: String?,
+    spaceSwitcher: SpaceSwitcherUi?,
+    onSpaceSelect: (String) -> Unit,
     onFilterCategories: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -71,7 +73,8 @@ fun AnalyticsScreen(
         Column(modifier = Modifier.fillMaxSize().statusBarsPadding()) {
             ScreenHeader(
                 title = "Analytics",
-                spaceName = spaceName,
+                spaceSwitcher = spaceSwitcher,
+                onSpaceSelect = onSpaceSelect,
                 modifier = Modifier.padding(top = dimens.space16),
                 trailing = {
                     CircleIconButton(

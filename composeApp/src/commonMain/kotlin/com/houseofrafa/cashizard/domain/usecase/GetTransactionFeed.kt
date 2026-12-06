@@ -44,17 +44,25 @@ class GetTransactionFeed(
     private val walletRepository: WalletRepository,
     private val categoryRepository: CategoryRepository,
 ) {
+    /**
+     * [includeUncategorized] false leaves out expense and income that still
+     * await a category; the Transactions tab lists those separately until
+     * they are sorted, while a wallet's own history shows everything.
+     */
     suspend operator fun invoke(
         spaceId: String,
         from: LocalDate,
         to: LocalDate,
+        includeUncategorized: Boolean = true,
     ): List<TransactionDay> {
         val transactions = transactionRepository.getTransactions(spaceId, from, to)
+            .filter { includeUncategorized || !it.isUncategorized }
         if (transactions.isEmpty()) return emptyList()
 
         // Archived wallets still own historical transactions, so include them.
-        val walletsById = walletRepository.getWallets(spaceId, includeArchived = true)
-            .associateBy { it.id }
+        val spaceWallets = walletRepository.getWallets(spaceId, includeArchived = true)
+        val walletsById = spaceWallets.associateBy { it.id } +
+            otherSpaceWallets(transactions, spaceWallets.map { it.id }.toSet())
         val groupsWithCategories = categoryRepository.getGroupsWithCategories(spaceId)
         val categoriesById = groupsWithCategories
             .flatMap { it.categories }
@@ -75,5 +83,24 @@ class GetTransactionFeed(
             .groupBy { it.transaction.occurredOn }
             .map { (date, items) -> TransactionDay(date, items) }
             .sortedByDescending { it.date }
+    }
+
+    /**
+     * A transfer may cross into another space, so its far side is not among
+     * this space's wallets. Those are fetched by id — only the ones the user
+     * can see come back; the rest stay unresolved and the UI says whose they are.
+     */
+    private suspend fun otherSpaceWallets(
+        transactions: List<Transaction>,
+        known: Set<String>,
+    ): Map<String, Wallet> {
+        val missing = transactions
+            .flatMap { listOfNotNull(it.fromWalletId, it.toWalletId) }
+            .filter { it !in known }
+            .distinct()
+        if (missing.isEmpty()) return emptyMap()
+        return runCatching { walletRepository.getWalletsByIds(missing) }
+            .getOrDefault(emptyList())
+            .associateBy { it.id }
     }
 }

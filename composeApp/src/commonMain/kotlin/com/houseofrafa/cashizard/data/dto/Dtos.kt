@@ -20,6 +20,7 @@ data class SpaceMemberDto(
     @SerialName("space_id") val spaceId: String,
     @SerialName("user_id") val userId: String,
     val role: String,
+    @SerialName("joined_at") val joinedAt: String = "",
 )
 
 @Serializable

@@ -27,12 +27,14 @@ import androidx.compose.ui.unit.dp
 import com.composables.icons.lucide.Landmark
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Plus
+import com.composables.icons.lucide.RefreshCw
 import com.composables.icons.lucide.Sparkles
 import com.composables.icons.lucide.Tag
 import com.composables.icons.lucide.Unlink
 import com.composables.icons.lucide.User
 import com.houseofrafa.cashizard.presentation.common.PickerRow
 import com.houseofrafa.cashizard.presentation.common.ScreenHeader
+import com.houseofrafa.cashizard.presentation.common.SpaceSwitcherUi
 import com.houseofrafa.cashizard.presentation.designsystem.components.CashListRow
 import com.houseofrafa.cashizard.presentation.designsystem.components.CircleButtonStyle
 import com.houseofrafa.cashizard.presentation.designsystem.components.CircleIconButton
@@ -45,10 +47,12 @@ import com.houseofrafa.cashizard.presentation.designsystem.theme.CashizardTheme
 @Composable
 fun SettingsScreen(
     viewModel: SettingsViewModel,
-    spaceName: String?,
+    spaceSwitcher: SpaceSwitcherUi?,
+    onSpaceSelect: (String) -> Unit,
     onEditProfile: () -> Unit,
     onEditCategories: () -> Unit,
     onEditRules: () -> Unit,
+    onRecurringTransactions: () -> Unit,
     onConnectBankAccount: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -64,7 +68,8 @@ fun SettingsScreen(
     ) {
         ScreenHeader(
             title = "Settings",
-            spaceName = spaceName,
+            spaceSwitcher = spaceSwitcher,
+            onSpaceSelect = onSpaceSelect,
             modifier = Modifier.padding(top = dimens.space16),
         )
 
@@ -91,6 +96,7 @@ fun SettingsScreen(
                 onEditProfile = onEditProfile,
                 onEditCategories = onEditCategories,
                 onEditRules = onEditRules,
+                onRecurringTransactions = onRecurringTransactions,
                 onConnectBankAccount = onConnectBankAccount,
                 onUnlink = viewModel::onUnlinkBankAccount,
                 onSignOut = viewModel::onSignOut,
@@ -105,6 +111,7 @@ private fun SettingsContent(
     onEditProfile: () -> Unit,
     onEditCategories: () -> Unit,
     onEditRules: () -> Unit,
+    onRecurringTransactions: () -> Unit,
     onConnectBankAccount: () -> Unit,
     onUnlink: (String) -> Unit,
     onSignOut: () -> Unit,
@@ -146,6 +153,19 @@ private fun SettingsContent(
                     )
                 },
             ),
+        )
+
+        SectionHeader(title = "Transactions", modifier = Modifier.padding(top = dimens.space20))
+        FormCard(
+            modifier = Modifier.padding(horizontal = dimens.listPadding),
+            cornerRadius = dimens.radiusControl,
+            rows = listOf {
+                PickerRow(
+                    label = "Recurring Transactions",
+                    onClick = onRecurringTransactions,
+                    leading = { SettingsIconDisc(Lucide.RefreshCw) },
+                )
+            },
         )
 
         SectionHeader(title = "Bank Connections", modifier = Modifier.padding(top = dimens.space20))

@@ -52,6 +52,25 @@ class TransactionRepositoryImpl(
         }.decodeList<TransactionDto>().map { it.toDomain() }
     }
 
+    override suspend fun getUncategorizedTransactions(spaceId: String): List<Transaction> {
+        val walletIds = walletIdsForSpace(spaceId)
+        if (walletIds.isEmpty()) return emptyList()
+
+        return client.from("transactions").select {
+            filter {
+                // Transfers never need a category, so only expense and income count.
+                exact("category_id", null)
+                neq("type", "transfer")
+                or {
+                    isIn("from_wallet_id", walletIds)
+                    isIn("to_wallet_id", walletIds)
+                }
+            }
+            order("occurred_on", Order.DESCENDING)
+            order("created_at", Order.DESCENDING)
+        }.decodeList<TransactionDto>().map { it.toDomain() }
+    }
+
     override suspend fun createTransaction(command: NewTransaction): Transaction =
         client.from("transactions").insert(
             TransactionInsertDto(

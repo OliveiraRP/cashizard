@@ -23,6 +23,12 @@ class AddTransactionSheetComponent(
     componentContext: ComponentContext,
     /** When set, the sheet edits this transaction instead of creating a new one. */
     editing: EditingTransaction? = null,
+    /**
+     * True when pushed inside another sheet (the uncategorized inbox) rather
+     * than being a sheet of its own: its root then shows a back chevron, and
+     * a close request returns to the host's list instead of dismissing.
+     */
+    val embedded: Boolean = false,
     private val onDismiss: () -> Unit,
 ) : ComponentContext by componentContext {
 

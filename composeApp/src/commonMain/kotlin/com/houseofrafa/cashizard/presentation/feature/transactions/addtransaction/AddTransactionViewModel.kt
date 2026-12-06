@@ -410,9 +410,12 @@ class AddTransactionViewModel(
                 val spaceId = spaceSession.requireSpaceId()
                 val wallets = walletRepository.getWallets(spaceId)
                 val groups = categoryRepository.getGroupsWithCategories(spaceId)
+                val otherSpaces = loadOtherSpaceWallets(spaceId)
                 _state.update {
                     it.copy(
                         wallets = wallets,
+                        spaceName = spaceSession.activeSpace.value?.name.orEmpty(),
+                        otherSpaceWallets = otherSpaces,
                         categoryGroups = groups,
                         // Preselect the first wallet only when creating; an edit
                         // already carries the transaction's own wallets.
@@ -432,6 +435,20 @@ class AddTransactionViewModel(
             }
         }
     }
+
+    /**
+     * Every other space's wallets, for a transfer across spaces. Best-effort: if
+     * they fail to load, transfers just stay within this space.
+     */
+    private suspend fun loadOtherSpaceWallets(activeSpaceId: String): List<SpaceWallets> =
+        spaceSession.spaces.value
+            .filter { it.id != activeSpaceId }
+            .mapNotNull { space ->
+                runCatching { walletRepository.getWallets(space.id) }
+                    .getOrNull()
+                    ?.takeIf { it.isNotEmpty() }
+                    ?.let { SpaceWallets(space.id, space.name, it) }
+            }
 
     /**
      * Counts how often each category has been used over the last year to rank

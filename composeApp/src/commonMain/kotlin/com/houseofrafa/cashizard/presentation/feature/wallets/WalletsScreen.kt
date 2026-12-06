@@ -40,6 +40,7 @@ import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Pencil
 import com.composables.icons.lucide.Wallet as WalletIcon
 import com.houseofrafa.cashizard.presentation.common.ScreenHeader
+import com.houseofrafa.cashizard.presentation.common.SpaceSwitcherUi
 import com.houseofrafa.cashizard.presentation.designsystem.theme.CashizardTheme
 import com.houseofrafa.cashizard.presentation.designsystem.components.CashListRow
 import com.houseofrafa.cashizard.presentation.designsystem.components.CircleIconButton
@@ -57,7 +58,8 @@ import kotlin.math.roundToInt
 @Composable
 fun WalletsScreen(
     viewModel: WalletsViewModel,
-    spaceName: String?,
+    spaceSwitcher: SpaceSwitcherUi?,
+    onSpaceSelect: (String) -> Unit,
     onAddWallet: () -> Unit,
     onAddAccount: () -> Unit,
     onEditWallets: () -> Unit,
@@ -73,7 +75,8 @@ fun WalletsScreen(
         Column(modifier = Modifier.fillMaxSize().statusBarsPadding()) {
             ScreenHeader(
                 title = "Wallets",
-                spaceName = spaceName,
+                spaceSwitcher = spaceSwitcher,
+                onSpaceSelect = onSpaceSelect,
                 modifier = Modifier.padding(top = dimens.space16),
                 trailing = {
                     CircleIconButton(

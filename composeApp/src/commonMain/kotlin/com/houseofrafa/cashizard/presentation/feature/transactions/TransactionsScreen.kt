@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -32,37 +31,36 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.composables.icons.lucide.ChevronLeft
 import com.composables.icons.lucide.ChevronRight
+import com.composables.icons.lucide.Inbox
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.ReceiptText
-import com.houseofrafa.cashizard.domain.model.Money
 import com.houseofrafa.cashizard.domain.model.Transaction
-import com.houseofrafa.cashizard.domain.model.TransactionSource
-import com.houseofrafa.cashizard.domain.model.TransactionType
 import com.houseofrafa.cashizard.domain.usecase.TransactionDay
-import com.houseofrafa.cashizard.domain.usecase.TransactionDetails
+import com.houseofrafa.cashizard.presentation.common.MemberBadge
 import com.houseofrafa.cashizard.presentation.common.ScreenHeader
+import com.houseofrafa.cashizard.presentation.common.color
+import com.houseofrafa.cashizard.presentation.common.SpaceSwitcherUi
 import com.houseofrafa.cashizard.presentation.common.daySectionLabel
 import com.houseofrafa.cashizard.presentation.common.monthYearLabel
 import com.houseofrafa.cashizard.presentation.designsystem.theme.CashizardTheme
-import com.houseofrafa.cashizard.presentation.designsystem.tokens.CategoryColors
 import com.houseofrafa.cashizard.presentation.designsystem.components.CashListRow
 import com.houseofrafa.cashizard.presentation.designsystem.components.FormCard
 import com.houseofrafa.cashizard.presentation.designsystem.components.IconDisc
 import com.houseofrafa.cashizard.presentation.designsystem.components.IconDiscStyle
 import com.houseofrafa.cashizard.presentation.designsystem.components.SectionHeader
 import com.houseofrafa.cashizard.presentation.designsystem.format.formatEur
-import com.houseofrafa.cashizard.presentation.designsystem.tokens.iconFor
 
 @Composable
 fun TransactionsScreen(
     viewModel: TransactionsViewModel,
-    spaceName: String?,
+    spaceSwitcher: SpaceSwitcherUi?,
+    onSpaceSelect: (String) -> Unit,
     onAddTransaction: () -> Unit,
     onTransactionClick: (Transaction) -> Unit,
+    onUncategorizedClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.state.collectAsState()
@@ -77,7 +75,8 @@ fun TransactionsScreen(
     ) {
         ScreenHeader(
             title = "Transactions",
-            spaceName = spaceName,
+            spaceSwitcher = spaceSwitcher,
+            onSpaceSelect = onSpaceSelect,
             modifier = Modifier.padding(top = dimens.space16),
         )
 
@@ -105,9 +104,16 @@ fun TransactionsScreen(
                 )
             }
 
-            state.isEmpty -> EmptyMonth(onAddTransaction)
+            // Nothing categorized this month, but the inbox still needs
+            // reaching — it spans every month, not just this one.
+            state.isEmpty -> Column(Modifier.fillMaxSize()) {
+                if (state.hasUncategorized) {
+                    UncategorizedCard(state.uncategorizedCount, onUncategorizedClick)
+                }
+                Box(Modifier.weight(1f)) { EmptyMonth(onAddTransaction) }
+            }
 
-            else -> Feed(state, onTransactionClick)
+            else -> Feed(state, onTransactionClick, onUncategorizedClick)
         }
     }
 }
@@ -157,17 +163,23 @@ private fun MonthChevron(
 }
 
 @Composable
-private fun Feed(state: TransactionsUiState, onTransactionClick: (Transaction) -> Unit) {
-    val dimens = CashizardTheme.dimens
-
+private fun Feed(
+    state: TransactionsUiState,
+    onTransactionClick: (Transaction) -> Unit,
+    onUncategorizedClick: () -> Unit,
+) {
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
     ) {
         MonthSummary(state.totals)
 
+        if (state.hasUncategorized) {
+            UncategorizedCard(state.uncategorizedCount, onUncategorizedClick)
+        }
+
         state.days.forEach { day ->
             SectionHeader(title = day.date.daySectionLabel())
-            DayCard(day, onTransactionClick)
+            DayCard(day, state.members, onTransactionClick)
         }
 
         // Clears the floating button and the tab bar.
@@ -234,112 +246,56 @@ private fun SummaryDivider() {
     )
 }
 
+/**
+ * Bank imports the rules couldn't file wait here instead of in the list,
+ * between the month's totals and its days, until each gets a category.
+ */
 @Composable
-private fun DayCard(day: TransactionDay, onTransactionClick: (Transaction) -> Unit) {
+private fun UncategorizedCard(count: Int, onClick: () -> Unit) {
+    val colors = CashizardTheme.colors
+    val dimens = CashizardTheme.dimens
+
+    FormCard(
+        modifier = Modifier.padding(start = dimens.listPadding, end = dimens.listPadding, top = dimens.space12),
+        cornerRadius = dimens.radiusCard,
+        rows = listOf {
+            CashListRow(
+                title = if (count == 1) "1 uncategorized transaction" else "$count uncategorized transactions",
+                subtitle = "Tap to assign categories",
+                minHeight = 0.dp,
+                verticalPadding = 10.dp,
+                showChevron = true,
+                onClick = onClick,
+                leading = {
+                    IconDisc(
+                        icon = Lucide.Inbox,
+                        color = colors.warning,
+                        style = IconDiscStyle.Solid,
+                        size = dimens.iconDisc,
+                        iconSize = 18.dp,
+                    )
+                },
+            )
+        },
+    )
+}
+
+@Composable
+private fun DayCard(
+    day: TransactionDay,
+    members: Map<String, MemberBadge>,
+    onTransactionClick: (Transaction) -> Unit,
+) {
     val dimens = CashizardTheme.dimens
     FormCard(
         modifier = Modifier.padding(horizontal = dimens.listPadding),
         cornerRadius = dimens.radiusCard,
         separatorInset = dimens.space16 + dimens.iconDisc + dimens.space12,
         rows = day.transactions.map { details ->
-            { TransactionRow(details, onClick = { onTransactionClick(details.transaction) }) }
+            { TransactionRow(details, members, onClick = { onTransactionClick(details.transaction) }) }
         },
     )
 }
-
-@Composable
-private fun TransactionRow(details: TransactionDetails, onClick: () -> Unit) {
-    val colors = CashizardTheme.colors
-    val dimens = CashizardTheme.dimens
-    val transaction = details.transaction
-    val isTransfer = transaction.type == TransactionType.TRANSFER
-
-    val amountColor = when (transaction.type) {
-        TransactionType.EXPENSE -> colors.negative
-        TransactionType.INCOME -> colors.positive
-        TransactionType.TRANSFER -> colors.textSecondary
-    }
-    val amountText = when (transaction.type) {
-        TransactionType.EXPENSE -> "−${transaction.amount.formatEur()}"
-        TransactionType.INCOME -> transaction.amount.formatEur(withSign = true)
-        TransactionType.TRANSFER -> transaction.amount.formatEur()
-    }
-
-    CashListRow(
-        title = details.rowTitle(),
-        subtitle = details.rowSubtitle(),
-        minHeight = 0.dp,
-        verticalPadding = 10.dp,
-        onClick = onClick,
-        leading = {
-            if (isTransfer) {
-                IconDiscWithBadge(
-                    icon = iconFor("arrow-right-left"),
-                    color = colors.surfaceRaised,
-                    style = IconDiscStyle.Solid,
-                    size = dimens.iconDisc,
-                    iconSize = 18.dp,
-                    showBadge = transaction.source == TransactionSource.BANK,
-                )
-            } else {
-                IconDiscWithBadge(
-                    icon = iconFor(details.category?.icon),
-                    color = CategoryColors.parse(details.group?.color),
-                    style = IconDiscStyle.Solid,
-                    size = dimens.iconDisc,
-                    iconSize = 18.dp,
-                    showBadge = transaction.source == TransactionSource.BANK,
-                )
-            }
-        },
-        trailing = {
-            Text(text = amountText, style = CashizardTheme.typography.amount, color = amountColor)
-        },
-    )
-}
-
-/**
- * An [IconDisc] with a small red dot at its top-right corner for transactions
- * the bank sync created automatically — a quiet "this wasn't typed by hand"
- * marker, regardless of whether it's since been categorized.
- */
-@Composable
-private fun IconDiscWithBadge(
-    icon: ImageVector,
-    color: Color,
-    style: IconDiscStyle,
-    size: Dp,
-    iconSize: Dp,
-    showBadge: Boolean,
-) {
-    Box {
-        IconDisc(icon = icon, color = color, style = style, size = size, iconSize = iconSize)
-        if (showBadge) {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .offset(x = 2.dp, y = (-2).dp)
-                    .size(10.dp)
-                    .background(CashizardTheme.colors.background, CircleShape)
-                    .padding(1.5.dp)
-                    .background(CashizardTheme.colors.negative, CircleShape),
-            )
-        }
-    }
-}
-
-/** Transfers read as "source → destination"; everything else is its category. */
-private fun TransactionDetails.rowTitle(): String =
-    if (transaction.type == TransactionType.TRANSFER) {
-        "${fromWallet?.name.orEmpty()} → ${toWallet?.name.orEmpty()}"
-    } else {
-        category?.name ?: "Uncategorised"
-    }
-
-/** The note, or nothing — the wallet is implied by the screen and left off the row. */
-/** The user's own note if they wrote one; otherwise the bank's description, for auto-imported rows. */
-private fun TransactionDetails.rowSubtitle(): String? =
-    transaction.note?.takeIf { it.isNotBlank() } ?: transaction.description?.takeIf { it.isNotBlank() }
 
 @Composable
 private fun EmptyMonth(onAddTransaction: () -> Unit) {

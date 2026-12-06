@@ -35,6 +35,8 @@ import com.houseofrafa.cashizard.presentation.feature.settings.connectbank.Conne
 import com.houseofrafa.cashizard.presentation.feature.settings.editprofile.EditProfileSheetContent
 import com.houseofrafa.cashizard.presentation.feature.settings.rules.EditRulesSheetContent
 import com.houseofrafa.cashizard.presentation.feature.transactions.TransactionsScreen
+import com.houseofrafa.cashizard.presentation.feature.transactions.uncategorized.UncategorizedSheetContent
+import com.houseofrafa.cashizard.presentation.feature.settings.recurring.RecurringRulesSheetContent
 import com.houseofrafa.cashizard.presentation.feature.wallets.addaccount.AddAccountSheetContent
 import com.houseofrafa.cashizard.presentation.feature.wallets.addwallet.AddWalletSheetContent
 import com.houseofrafa.cashizard.presentation.feature.wallets.walletsheet.WalletSheetContent
@@ -56,7 +58,7 @@ fun MainContent(component: MainComponent, modifier: Modifier = Modifier) {
     val colors = CashizardTheme.colors
     val stack by component.stack.subscribeAsState()
     val sheet by component.sheet.subscribeAsState()
-    val activeSpace by component.viewModel.activeSpace.collectAsState()
+    val spaceSwitcher by component.viewModel.spaceSwitcher.collectAsState()
     val activeTab = stack.active.instance.tab
 
     Box(modifier = modifier.fillMaxSize().background(colors.background)) {
@@ -70,15 +72,18 @@ fun MainContent(component: MainComponent, modifier: Modifier = Modifier) {
                     is MainComponent.Child.Transactions ->
                         TransactionsScreen(
                             viewModel = instance.viewModel,
-                            spaceName = activeSpace?.name,
+                            spaceSwitcher = spaceSwitcher,
+                            onSpaceSelect = component.viewModel::onSpaceSelect,
                             onAddTransaction = component::onAddClick,
                             onTransactionClick = component::onTransactionClick,
+                            onUncategorizedClick = component::onUncategorizedClick,
                         )
 
                     is MainComponent.Child.Wallets ->
                         WalletsScreen(
                             viewModel = instance.viewModel,
-                            spaceName = activeSpace?.name,
+                            spaceSwitcher = spaceSwitcher,
+                            onSpaceSelect = component.viewModel::onSpaceSelect,
                             onAddWallet = component::onAddWalletClick,
                             onAddAccount = component::onAddAccountClick,
                             onEditWallets = component::onEditWalletsClick,
@@ -88,17 +93,20 @@ fun MainContent(component: MainComponent, modifier: Modifier = Modifier) {
                     is MainComponent.Child.Analytics ->
                         AnalyticsScreen(
                             viewModel = instance.viewModel,
-                            spaceName = activeSpace?.name,
+                            spaceSwitcher = spaceSwitcher,
+                            onSpaceSelect = component.viewModel::onSpaceSelect,
                             onFilterCategories = component::onFilterCategoriesClick,
                         )
 
                     is MainComponent.Child.Settings ->
                         SettingsScreen(
                             viewModel = instance.viewModel,
-                            spaceName = activeSpace?.name,
+                            spaceSwitcher = spaceSwitcher,
+                            onSpaceSelect = component.viewModel::onSpaceSelect,
                             onEditProfile = component::onEditProfileClick,
                             onEditCategories = component::onEditCategoriesClick,
                             onEditRules = component::onEditRulesClick,
+                            onRecurringTransactions = component::onRecurringTransactionsClick,
                             onConnectBankAccount = component::onConnectBankAccountClick,
                         )
                 }
@@ -209,6 +217,26 @@ fun MainContent(component: MainComponent, modifier: Modifier = Modifier) {
                     closeRequested = state.closeRequested,
                 ) {
                     EditRulesSheetContent(instance.component)
+                }
+            }
+
+            is MainComponent.SheetChild.Uncategorized -> {
+                val state by instance.component.viewModel.state.collectAsState()
+                PageSheet(
+                    onDismissRequest = instance.component::onDismissed,
+                    closeRequested = state.closeRequested,
+                ) {
+                    UncategorizedSheetContent(instance.component)
+                }
+            }
+
+            is MainComponent.SheetChild.RecurringRules -> {
+                val state by instance.component.viewModel.state.collectAsState()
+                PageSheet(
+                    onDismissRequest = instance.component::onDismissed,
+                    closeRequested = state.closeRequested,
+                ) {
+                    RecurringRulesSheetContent(instance.component)
                 }
             }
 

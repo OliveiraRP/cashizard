@@ -53,6 +53,7 @@ data class CashizardColors(
     // Semantic amounts
     val positive: Color,         // income / gains (green)
     val negative: Color,         // expense / losses (red)
+    val warning: Color,          // needs attention, e.g. uncategorized transactions (orange)
     val errorText: Color,        // inline form error copy (softer than negative)
 )
 
@@ -96,5 +97,6 @@ val CashizardDarkColors: CashizardColors = CashizardColors(
 
     positive = Color(0xFF32D74A),
     negative = Color(0xFFFF453A),
+    warning = Color(0xFFFF9F0A),
     errorText = Color(0xFFFF6961),
 )

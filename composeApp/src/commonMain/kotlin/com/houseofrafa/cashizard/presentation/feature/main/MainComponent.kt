@@ -11,13 +11,12 @@ import com.arkivanov.decompose.router.stack.StackNavigation
 import com.arkivanov.decompose.router.stack.bringToFront
 import com.arkivanov.decompose.router.stack.childStack
 import com.arkivanov.decompose.value.Value
-import com.houseofrafa.cashizard.domain.model.Money
 import com.houseofrafa.cashizard.domain.model.Transaction
-import com.houseofrafa.cashizard.domain.model.TransactionSource
-import com.houseofrafa.cashizard.domain.model.TransactionType
 import com.houseofrafa.cashizard.presentation.arch.koinViewModel
 import com.houseofrafa.cashizard.presentation.feature.transactions.addtransaction.AddTransactionSheetComponent
-import com.houseofrafa.cashizard.presentation.feature.transactions.addtransaction.EditingTransaction
+import com.houseofrafa.cashizard.presentation.feature.transactions.addtransaction.EditTransactionArgs
+import com.houseofrafa.cashizard.presentation.feature.transactions.uncategorized.UncategorizedSheetComponent
+import com.houseofrafa.cashizard.presentation.feature.settings.recurring.RecurringRulesSheetComponent
 import com.houseofrafa.cashizard.presentation.feature.analytics.AnalyticsViewModel
 import com.houseofrafa.cashizard.presentation.feature.analytics.filtercategories.FilterCategoriesSheetComponent
 import com.houseofrafa.cashizard.presentation.feature.transactions.TransactionsViewModel
@@ -31,7 +30,6 @@ import com.houseofrafa.cashizard.presentation.feature.settings.SettingsViewModel
 import com.houseofrafa.cashizard.presentation.feature.settings.connectbank.ConnectBankAccountSheetComponent
 import com.houseofrafa.cashizard.presentation.feature.settings.editprofile.EditProfileSheetComponent
 import com.houseofrafa.cashizard.presentation.feature.settings.rules.EditRulesSheetComponent
-import kotlinx.datetime.LocalDate
 
 /**
  * The signed-in shell: a tab stack plus a slot for the modal page sheet.
@@ -81,20 +79,12 @@ class MainComponent(
     fun onAddClick() = openSheet(SheetConfig.AddTransaction)
 
     /** Tapping a transaction opens the same sheet, seeded from that transaction. */
-    fun onTransactionClick(transaction: Transaction) = openSheet(
-        SheetConfig.EditTransaction(
-            transactionId = transaction.id,
-            type = transaction.type.wire,
-            amountCents = transaction.amount.cents,
-            fromWalletId = transaction.fromWalletId,
-            toWalletId = transaction.toWalletId,
-            categoryId = transaction.categoryId,
-            occurredOn = transaction.occurredOn.toString(),
-            note = transaction.note.orEmpty(),
-            description = transaction.description,
-            source = transaction.source.wire,
-        ),
-    )
+    fun onTransactionClick(transaction: Transaction) =
+        openSheet(SheetConfig.EditTransaction(EditTransactionArgs.of(transaction)))
+
+    fun onUncategorizedClick() = openSheet(SheetConfig.Uncategorized)
+
+    fun onRecurringTransactionsClick() = openSheet(SheetConfig.RecurringRules)
 
     fun onAddWalletClick() = openSheet(SheetConfig.AddWallet)
 
@@ -142,19 +132,16 @@ class MainComponent(
                 AddTransactionSheetComponent(
                     componentContext = context,
                     onDismiss = dismiss,
-                    editing = EditingTransaction(
-                        id = config.transactionId,
-                        type = TransactionType.fromWire(config.type),
-                        amount = Money(config.amountCents),
-                        fromWalletId = config.fromWalletId,
-                        toWalletId = config.toWalletId,
-                        categoryId = config.categoryId,
-                        occurredOn = LocalDate.parse(config.occurredOn),
-                        note = config.note,
-                        description = config.description,
-                        source = TransactionSource.fromWire(config.source),
-                    ),
+                    editing = config.args.toEditing(),
                 ),
+            )
+
+            SheetConfig.Uncategorized -> SheetChild.Uncategorized(
+                UncategorizedSheetComponent(context, onDismiss = dismiss),
+            )
+
+            SheetConfig.RecurringRules -> SheetChild.RecurringRules(
+                RecurringRulesSheetComponent(context, onDismiss = dismiss),
             )
 
             SheetConfig.AddWallet -> SheetChild.AddWallet(
@@ -235,5 +222,7 @@ class MainComponent(
         data class EditCategories(val component: EditCategoriesSheetComponent) : SheetChild
         data class ConnectBankAccount(val component: ConnectBankAccountSheetComponent) : SheetChild
         data class EditRules(val component: EditRulesSheetComponent) : SheetChild
+        data class Uncategorized(val component: UncategorizedSheetComponent) : SheetChild
+        data class RecurringRules(val component: RecurringRulesSheetComponent) : SheetChild
     }
 }

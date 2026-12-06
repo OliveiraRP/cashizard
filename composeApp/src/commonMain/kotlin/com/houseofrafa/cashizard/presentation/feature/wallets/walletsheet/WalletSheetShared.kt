@@ -72,10 +72,13 @@ internal fun WalletTxnRow(details: TransactionDetails, subtitle: String?) {
     )
 }
 
-/** Transfers read "source → destination"; everything else is its category. */
+/**
+ * Transfers read "source → destination"; everything else is its category. A
+ * cross-space transfer's far side may be a wallet this user cannot see.
+ */
 internal fun TransactionDetails.walletRowTitle(): String =
     if (transaction.type == TransactionType.TRANSFER) {
-        "${fromWallet?.name.orEmpty()} → ${toWallet?.name.orEmpty()}"
+        "${fromWallet?.name ?: "Another space"} → ${toWallet?.name ?: "Another space"}"
     } else {
         category?.name ?: "Uncategorised"
     }

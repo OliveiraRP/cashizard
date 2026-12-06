@@ -26,6 +26,13 @@ class WalletRepositoryImpl(
             order("sort_order", Order.ASCENDING)
         }.decodeList<WalletBalanceDto>().map { it.toDomain() }
 
+    override suspend fun getWalletsByIds(ids: List<String>): List<Wallet> {
+        if (ids.isEmpty()) return emptyList()
+        return client.from("wallet_balances").select {
+            filter { isIn("id", ids.distinct()) }
+        }.decodeList<WalletBalanceDto>().map { it.toDomain() }
+    }
+
     override suspend fun createWallet(command: NewWallet): Wallet {
         val inserted = client.from("wallets").insert(
             WalletInsertDto(

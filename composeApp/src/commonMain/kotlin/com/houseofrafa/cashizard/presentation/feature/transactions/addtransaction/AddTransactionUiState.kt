@@ -31,7 +31,12 @@ data class AddTransactionUiState(
     val occurredOn: LocalDate = Clock.System.todayIn(TimeZone.currentSystemDefault()),
     val note: String = "",
     val repeatMonthly: Boolean = false,
+    /** The active space's wallets. */
     val wallets: List<Wallet> = emptyList(),
+    /** The active space's name, heading its section in a transfer's wallet picker. */
+    val spaceName: String = "",
+    /** The user's other spaces' wallets — reachable only as a transfer's other side. */
+    val otherSpaceWallets: List<SpaceWallets> = emptyList(),
     val categoryGroups: List<CategoryGroupWithCategories> = emptyList(),
     /** How many transactions reference each category, for ranking the strip. */
     val categoryUsage: Map<String, Int> = emptyMap(),
@@ -73,7 +78,12 @@ data class AddTransactionUiState(
     fun groupOf(categoryId: String): CategoryGroup? =
         categoryGroups.firstOrNull { entry -> entry.categories.any { it.id == categoryId } }?.group
 
-    fun wallet(id: String?): Wallet? = wallets.firstOrNull { it.id == id }
+    /** Looks in every space, since a transfer may reach into another one. */
+    fun wallet(id: String?): Wallet? =
+        wallets.firstOrNull { it.id == id }
+            ?: otherSpaceWallets.firstNotNullOfOrNull { space -> space.wallets.firstOrNull { it.id == id } }
+
+    private fun isInActiveSpace(walletId: String?): Boolean = wallets.any { it.id == walletId }
 
     fun category(id: String?): Category? = categories.firstOrNull { it.id == id }
 
@@ -125,8 +135,11 @@ data class AddTransactionUiState(
         get() = !busy && !amount.toMoney().isZero && when (type) {
             TransactionType.EXPENSE -> fromWalletId != null && categoryId != null
             TransactionType.INCOME -> toWalletId != null && categoryId != null
+            // Either side may be in another space, but not both: a transfer
+            // that never touches this space would vanish from it on save.
             TransactionType.TRANSFER ->
-                fromWalletId != null && toWalletId != null && fromWalletId != toWalletId
+                fromWalletId != null && toWalletId != null && fromWalletId != toWalletId &&
+                    (isInActiveSpace(fromWalletId) || isInActiveSpace(toWalletId) || isEditing)
         }
 
     companion object {

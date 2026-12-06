@@ -76,8 +76,11 @@ fun AddTransactionSheetContent(
     }
 
     val title = when (active) {
-        AddTransactionSheetConfig.NewTransaction ->
-            if (state.isEditing) "Edit Transaction" else "New Transaction"
+        AddTransactionSheetConfig.NewTransaction -> when {
+            component.embedded -> "Categorize"
+            state.isEditing -> "Edit Transaction"
+            else -> "New Transaction"
+        }
         AddTransactionSheetConfig.CategoryPicker -> "Choose Category"
         is AddTransactionSheetConfig.WalletPicker -> "Choose Wallet"
         AddTransactionSheetConfig.GroupForm ->
@@ -93,7 +96,10 @@ fun AddTransactionSheetContent(
         SheetScaffold(
             title = title,
             leading = {
-                if (isRoot) {
+                if (isRoot && component.embedded) {
+                    // Pushed inside a host sheet: going back is closing the form.
+                    SheetBackButton(onClick = component::onCloseClick)
+                } else if (isRoot) {
                     SheetCloseButton(onClick = component::onCloseClick)
                 } else {
                     SheetBackButton(onClick = component::onBackClick)

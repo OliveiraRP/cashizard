@@ -1,5 +1,6 @@
 package com.houseofrafa.cashizard.presentation.feature.main
 
+import com.houseofrafa.cashizard.presentation.feature.transactions.addtransaction.EditTransactionArgs
 import kotlinx.serialization.Serializable
 
 /** The tab destinations, as persisted by the child stack. */
@@ -24,23 +25,16 @@ sealed interface SheetConfig {
     @Serializable
     data object AddTransaction : SheetConfig
 
-    /**
-     * Editing carries the transaction's fields as primitives so the config
-     * stays trivially serializable and the form prefills without a refetch.
-     */
     @Serializable
-    data class EditTransaction(
-        val transactionId: String,
-        val type: String,
-        val amountCents: Long,
-        val fromWalletId: String?,
-        val toWalletId: String?,
-        val categoryId: String?,
-        val occurredOn: String,
-        val note: String,
-        val description: String?,
-        val source: String,
-    ) : SheetConfig
+    data class EditTransaction(val args: EditTransactionArgs) : SheetConfig
+
+    /** The inbox of transactions still waiting for a category. */
+    @Serializable
+    data object Uncategorized : SheetConfig
+
+    /** Settings' list of monthly recurring transactions. */
+    @Serializable
+    data object RecurringRules : SheetConfig
 
     @Serializable
     data object AddWallet : SheetConfig

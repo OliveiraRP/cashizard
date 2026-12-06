@@ -30,4 +30,11 @@ data class Transaction(
     val externalRef: String?,
     val createdBy: String,
     val createdAt: Instant,
-)
+) {
+    /**
+     * An expense or income still waiting for a category. Only a bank import can
+     * be saved like this; transfers never need one.
+     */
+    val isUncategorized: Boolean
+        get() = categoryId == null && type != TransactionType.TRANSFER
+}
